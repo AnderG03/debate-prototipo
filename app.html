@@ -1,0 +1,2633 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agente Financiero Personal (AFP)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/luxon@3.3.0/build/global/luxon.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <style id="app-style">
+    body {
+      font-family: 'Poppins', sans-serif;
+      background-color: #f8fafc;
+    }
+    
+    .app-container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    
+    .login-bg {
+      background-image: url('https://cdn.pixabay.com/photo/2018/03/01/09/33/business-3190209_1280.jpg');
+      background-size: cover;
+      background-position: center;
+    }
+    
+    .gradient-text {
+      background: linear-gradient(90deg, #4f46e5, #06b6d4);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .card {
+      background-color: white;
+      border-radius: 12px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.1);
+      transition: all 0.3s ease;
+    }
+    
+    .card:hover {
+      box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
+      transform: translateY(-2px);
+    }
+    
+    .btn-primary {
+      background: linear-gradient(90deg, #4f46e5, #06b6d4);
+      color: white;
+      border-radius: 8px;
+      padding: 0.75rem 1.5rem;
+      font-weight: 600;
+      transition: all 0.3s ease;
+    }
+    
+    .btn-primary:hover {
+      opacity: 0.9;
+      transform: translateY(-1px);
+    }
+    
+    .btn-outline {
+      border: 2px solid #4f46e5;
+      color: #4f46e5;
+      border-radius: 8px;
+      padding: 0.75rem 1.5rem;
+      font-weight: 600;
+      transition: all 0.3s ease;
+    }
+    
+    .btn-outline:hover {
+      background-color: #f5f3ff;
+    }
+    
+    .form-input {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 0.75rem;
+      width: 100%;
+      transition: all 0.3s ease;
+    }
+    
+    .form-input:focus {
+      border-color: #4f46e5;
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+    }
+    
+    .sidebar-item {
+      display: flex;
+      align-items: center;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: #475569;
+      margin-bottom: 0.5rem;
+    }
+    
+    .sidebar-item.active {
+      background-color: #f5f3ff;
+      color: #4f46e5;
+      font-weight: 500;
+    }
+    
+    .sidebar-item:hover:not(.active) {
+      background-color: #f8fafc;
+    }
+    
+    .nav-tabs .tab {
+      padding: 0.75rem 1rem;
+      font-weight: 500;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s;
+      cursor: pointer;
+    }
+    
+    .nav-tabs .tab.active {
+      border-bottom: 2px solid #4f46e5;
+      color: #4f46e5;
+    }
+    
+    .dark-theme {
+      --bg-main: #1e293b;
+      --bg-card: #334155;
+      --text-main: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --border: #475569;
+    }
+    
+    .light-theme {
+      --bg-main: #f8fafc;
+      --bg-card: #ffffff;
+      --text-main: #1e293b;
+      --text-secondary: #64748b;
+      --border: #e2e8f0;
+    }
+    
+    /* Loader */
+    .loader {
+      width: 48px;
+      height: 48px;
+      border: 5px solid #4f46e5;
+      border-bottom-color: transparent;
+      border-radius: 50%;
+      display: inline-block;
+      box-sizing: border-box;
+      animation: rotation 1s linear infinite;
+    }
+
+    @keyframes rotation {
+      0% {
+        transform: rotate(0deg);
+      }
+      100% {
+        transform: rotate(360deg);
+      }
+    }
+    
+    /* Tooltip */
+    .tooltip {
+      position: relative;
+      cursor: pointer;
+    }
+    
+    .tooltip .tooltip-text {
+      visibility: hidden;
+      width: 200px;
+      background-color: #334155;
+      color: #fff;
+      text-align: center;
+      border-radius: 6px;
+      padding: 8px;
+      position: absolute;
+      z-index: 1;
+      bottom: 125%;
+      left: 50%;
+      transform: translateX(-50%);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    
+    .tooltip:hover .tooltip-text {
+      visibility: visible;
+      opacity: 1;
+    }
+    
+    /* Animaciones */
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    
+    .animate-fade-in {
+      animation: fadeIn 0.5s ease forwards;
+    }
+    
+    /* Responsive table */
+    .table-responsive {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    
+    /* Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 60px;
+      height: 34px;
+    }
+    
+    .switch input { 
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #ccc;
+      transition: .4s;
+      border-radius: 34px;
+    }
+    
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 26px;
+      width: 26px;
+      left: 4px;
+      bottom: 4px;
+      background-color: white;
+      transition: .4s;
+      border-radius: 50%;
+    }
+    
+    input:checked + .slider {
+      background-color: #4f46e5;
+    }
+    
+    input:checked + .slider:before {
+      transform: translateX(26px);
+    }
+  </style>
+</head>
+<body class="light-theme">
+  <!-- App container -->
+  <div id="app" class="min-h-screen">
+    
+    <!-- Auth screens -->
+    <div id="authScreen" class="min-h-screen flex flex-col md:flex-row">
+      <!-- Left side - Welcome image -->
+      <div class="hidden md:block md:w-1/2 login-bg">
+        <div class="h-full flex items-center justify-center bg-indigo-900 bg-opacity-40">
+          <div class="text-white text-center p-8">
+            <h1 class="text-4xl font-bold mb-4">Agente Financiero Personal</h1>
+            <p class="text-xl">Tu asistente financiero inteligente para gestionar tus finanzas de forma proactiva y segura</p>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Right side - Auth forms -->
+      <div class="w-full md:w-1/2 p-8 flex items-center justify-center">
+        <!-- Login form -->
+        <div id="loginForm" class="w-full max-w-md animate-fade-in">
+          <div class="text-center mb-10">
+            <h2 class="text-3xl font-bold gradient-text">Bienvenido a AFP</h2>
+            <p class="text-gray-600 mt-2">Inicia sesión para acceder a tu asistente financiero</p>
+          </div>
+          
+          <div class="card p-8">
+            <div class="mb-6">
+              <label for="email" class="block text-sm font-medium text-gray-700 mb-2">Correo electrónico</label>
+              <input type="email" id="email" class="form-input" placeholder="usuario@ejemplo.com">
+            </div>
+            
+            <div class="mb-6">
+              <div class="flex justify-between items-center mb-2">
+                <label for="password" class="block text-sm font-medium text-gray-700">Contraseña</label>
+                <a href="javascript:void(0)" class="text-sm text-indigo-600 hover:text-indigo-800">¿Olvidaste tu contraseña?</a>
+              </div>
+              <input type="password" id="password" class="form-input" placeholder="••••••••">
+            </div>
+            
+            <div class="mb-6">
+              <button id="loginButton" class="btn-primary w-full">Iniciar sesión</button>
+            </div>
+            
+            <div class="text-center">
+              <p class="text-gray-600">¿No tienes una cuenta? <a href="javascript:void(0)" id="showRegisterForm" class="text-indigo-600 font-medium hover:underline">Regístrate</a></p>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Register form -->
+        <div id="registerForm" class="hidden w-full max-w-md animate-fade-in">
+          <div class="text-center mb-10">
+            <h2 class="text-3xl font-bold gradient-text">Crea tu cuenta AFP</h2>
+            <p class="text-gray-600 mt-2">Completa el formulario para comenzar</p>
+          </div>
+          
+          <div class="card p-8">
+            <div class="mb-6">
+              <label for="regName" class="block text-sm font-medium text-gray-700 mb-2">Nombre completo</label>
+              <input type="text" id="regName" class="form-input" placeholder="Juan Pérez">
+            </div>
+            
+            <div class="mb-6">
+              <label for="regEmail" class="block text-sm font-medium text-gray-700 mb-2">Correo electrónico</label>
+              <input type="email" id="regEmail" class="form-input" placeholder="usuario@ejemplo.com">
+            </div>
+            
+            <div class="mb-6">
+              <label for="regPassword" class="block text-sm font-medium text-gray-700 mb-2">Contraseña</label>
+              <input type="password" id="regPassword" class="form-input" placeholder="Mínimo 8 caracteres">
+            </div>
+            
+            <div class="mb-6">
+              <label for="regPasswordConfirm" class="block text-sm font-medium text-gray-700 mb-2">Confirma tu contraseña</label>
+              <input type="password" id="regPasswordConfirm" class="form-input" placeholder="Confirma tu contraseña">
+            </div>
+            
+            <div class="mb-6">
+              <button id="registerButton" class="btn-primary w-full">Crear cuenta</button>
+            </div>
+            
+            <div class="text-center">
+              <p class="text-gray-600">¿Ya tienes una cuenta? <a href="javascript:void(0)" id="showLoginForm" class="text-indigo-600 font-medium hover:underline">Inicia sesión</a></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Onboarding screens -->
+    <div id="onboardingScreen" class="hidden min-h-screen py-10 px-4 sm:px-6">
+      <div class="max-w-3xl mx-auto">
+        <div class="text-center mb-10">
+          <h2 class="text-3xl font-bold gradient-text">Configuremos tu asistente financiero</h2>
+          <p class="text-gray-600 mt-2">Información básica para personalizar tu experiencia</p>
+        </div>
+        
+        <!-- Progress bar -->
+        <div class="mb-10">
+          <div class="h-2 bg-gray-200 rounded-full">
+            <div id="onboardingProgress" class="h-2 bg-indigo-600 rounded-full" style="width: 20%"></div>
+          </div>
+          <div class="flex justify-between mt-2">
+            <span class="text-xs text-indigo-600 font-medium">Paso <span id="currentStep">1</span> de 5</span>
+            <span class="text-xs text-gray-500"><span id="progressPercentage">20</span>% completado</span>
+          </div>
+        </div>
+        
+        <!-- Onboarding Steps -->
+        <div id="onboardingStepContainer" class="card p-8">
+          <!-- Step 1: Basic Information -->
+          <div id="step1" class="onboarding-step">
+            <h3 class="text-2xl font-bold text-gray-800 mb-6">Datos personales</h3>
+            <div class="space-y-6">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">¿Cuál es tu nombre?</label>
+                <input type="text" id="fullName" class="form-input" placeholder="Juan Pérez">
+              </div>
+              
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">¿Cuál es tu ocupación?</label>
+                <input type="text" id="occupation" class="form-input" placeholder="Ingeniero, Diseñador, Estudiante, etc.">
+              </div>
+              
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">¿Cuál es tu objetivo financiero principal?</label>
+                <select id="financialGoal" class="form-input">
+                  <option value="" disabled selected>Selecciona una opción</option>
+                  <option value="saving">Ahorrar dinero</option>
+                  <option value="investing">Invertir</option>
+                  <option value="debtReduction">Reducir deudas</option>
+                  <option value="budgeting">Mejorar mi presupuesto</option>
+                  <option value="retirement">Planificar mi jubilación</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Step 2: Income -->
+          <div id="step2" class="onboarding-step hidden">
+            <h3 class="text-2xl font-bold text-gray-800 mb-6">Ingresos mensuales</h3>
+            <div class="space-y-6">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Ingreso principal</label>
+                <div class="relative">
+                  <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500">$</span>
+                  <input type="number" id="mainIncome" class="form-input pl-8" placeholder="0.00">
+                </div>
+                <p class="text-sm text-gray-500 mt-1">Tu salario o ingreso principal mensual</p>
+              </div>
+              
+              <div id="additionalIncomeContainer">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Ingresos adicionales</label>
+                <div class="space-y-3" id="additionalIncomesList">
+                  <div class="flex space-x-4">
+                    <div class="flex-grow">
+                      <input type="text" class="form-input mb-2" placeholder="Fuente de ingreso">
+                      <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500">$</span>
+                        <input type="number" class="form-input pl-8" placeholder="0.00">
+                      </div>
+                    </div>
+                    <button class="text-red-500 self-center mt-4">
+                      <i class="fas fa-times-circle text-xl"></i>
+                    </button>
+                  </div>
+                </div>
+                <button id="addIncomeBtn" class="text-indigo-600 flex items-center mt-3">
+                  <i class="fas fa-plus-circle mr-2"></i>
+                  <span>Añadir ingreso adicional</span>
+                </button>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Step 3: Expense Categories -->
+          <div id="step3" class="onboarding-step hidden">
+            <h3 class="text-2xl font-bold text-gray-800 mb-6">Categorías de gastos</h3>
+            <p class="text-gray-600 mb-4">Define tus categorías de gastos mensuales y asigna un presupuesto objetivo para cada una</p>
+            
+            <div class="space-y-6" id="expenseCategoriesList">
+              <div class="p-4 border border-gray-200 rounded-lg">
+                <div class="flex justify-between items-center mb-3">
+                  <div class="flex items-center">
+                    <span class="w-10 h-10 flex items-center justify-center bg-blue-100 text-blue-600 rounded-lg mr-3">
+                      <i class="fas fa-home"></i>
+                    </span>
+                    <span class="font-medium">Vivienda</span>
+                  </div>
+                  <div class="flex items-center">
+                    <div class="relative mr-2">
+                      <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500">$</span>
+                      <input type="number" class="form-input pl-8 w-32" placeholder="0.00">
+                    </div>
+                    <button class="text-gray-500">
+                      <i class="fas fa-cog"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="p-4 border border-gray-200 rounded-lg">
+                <div class="flex justify-between items-center mb-3">
+                  <div class="flex items-center">
+                    <span class="w-10 h-10 flex items-center justify-center bg-green-100 text-green-600 rounded-lg mr-3">
+                      <i class="fas fa-utensils"></i>
+                    </span>
+                    <span class="font-medium">Alimentación</span>
+                  </div>
+                  <div class="flex items-center">
+                    <div class="relative mr-2">
+                      <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500">$</span>
+                      <input type="number" class="form-input pl-8 w-32" placeholder="0.00">
+                    </div>
+                    <button class="text-gray-500">
+                      <i class="fas fa-cog"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="p-4 border border-gray-200 rounded-lg">
+                <div class="flex justify-between items-center mb-3">
+                  <div class="flex items-center">
+                    <span class="w-10 h-10 flex items-center justify-center bg-purple-100 text-purple-600 rounded-lg mr-3">
+                      <i class="fas fa-car"></i>
+                    </span>
+                    <span class="font-medium">Transporte</span>
+                  </div>
+                  <div class="flex items-center">
+                    <div class="relative mr-2">
+                      <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500">$</span>
+                      <input type="number" class="form-input pl-8 w-32" placeholder="0.00">
+                    </div>
+                    <button class="text-gray-500">
+                      <i class="fas fa-cog"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <button id="addCategoryBtn" class="text-indigo-600 flex items-center mt-4">
+              <i class="fas fa-plus-circle mr-2"></i>
+              <span>Añadir categoría</span>
+            </button>
+          </div>
+          
+          <!-- Step 4: Bills & Subscriptions -->
+          <div id="step4" class="onboarding-step hidden">
+            <h3 class="text-2xl font-bold text-gray-800 mb-6">Facturas y suscripciones</h3>
+            <p class="text-gray-600 mb-4">Agrega tus facturas recurrentes y suscripciones para recibir recordatorios y hacer seguimiento</p>
+            
+            <div class="space-y-4" id="billsList">
+              <div class="p-4 border border-gray-200 rounded-lg">
+                <div class="flex justify-between items-start">
+                  <div>
+                    <input type="text" class="border-0 bg-transparent font-medium text-lg focus:ring-0 p-0 mb-1" value="Netflix" placeholder="Nombre de la suscripción">
+                    <div class="flex items-center text-sm text-gray-500 space-x-4">
+                      <span class="flex items-center">
+                        <i class="fas fa-calendar-alt mr-1"></i>
+                        <select class="border-0 bg-transparent p-0 focus:ring-0">
+                          <option value="1">Día 1</option>
+                          <option value="5">Día 5</option>
+                          <option value="10" selected>Día 10</option>
+                          <option value="15">Día 15</option>
+                          <option value="20">Día 20</option>
+                          <option value="25">Día 25</option>
+                          <option value="ultimo">Último día</option>
+                        </select>
+                      </span>
+                      <span class="flex items-center">
+                        <i class="fas fa-repeat mr-1"></i>
+                        <select class="border-0 bg-transparent p-0 focus:ring-0">
+                          <option value="monthly" selected>Mensual</option>
+                          <option value="quarterly">Trimestral</option>
+                          <option value="yearly">Anual</option>
+                        </select>
+                      </span>
+                    </div>
+                  </div>
+                  <div class="flex items-center">
+                    <div class="relative mr-2">
+                      <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500">$</span>
+                      <input type="number" class="form-input pl-8 w-32" placeholder="0.00" value="12.99">
+                    </div>
+                    <button class="text-red-500">
+                      <i class="fas fa-trash"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="p-4 border border-gray-200 rounded-lg">
+                <div class="flex justify-between items-start">
+                  <div>
+                    <input type="text" class="border-0 bg-transparent font-medium text-lg focus:ring-0 p-0 mb-1" value="Electricidad" placeholder="Nombre de la factura">
+                    <div class="flex items-center text-sm text-gray-500 space-x-4">
+                      <span class="flex items-center">
+                        <i class="fas fa-calendar-alt mr-1"></i>
+                        <select class="border-0 bg-transparent p-0 focus:ring-0">
+                          <option value="1">Día 1</option>
+                          <option value="5">Día 5</option>
+                          <option value="10">Día 10</option>
+                          <option value="15" selected>Día 15</option>
+                          <option value="20">Día 20</option>
+                          <option value="25">Día 25</option>
+                          <option value="ultimo">Último día</option>
+                        </select>
+                      </span>
+                      <span class="flex items-center">
+                        <i class="fas fa-repeat mr-1"></i>
+                        <select class="border-0 bg-transparent p-0 focus:ring-0">
+                          <option value="monthly" selected>Mensual</option>
+                          <option value="quarterly">Trimestral</option>
+                          <option value="yearly">Anual</option>
+                        </select>
+                      </span>
+                    </div>
+                  </div>
+                  <div class="flex items-center">
+                    <div class="relative mr-2">
+                      <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500">$</span>
+                      <input type="number" class="form-input pl-8 w-32" placeholder="0.00" value="75.00">
+                    </div>
+                    <button class="text-red-500">
+                      <i class="fas fa-trash"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <button id="addBillBtn" class="text-indigo-600 flex items-center mt-4">
+              <i class="fas fa-plus-circle mr-2"></i>
+              <span>Añadir factura/suscripción</span>
+            </button>
+          </div>
+          
+          <!-- Step 5: Notification Preferences -->
+          <div id="step5" class="onboarding-step hidden">
+            <h3 class="text-2xl font-bold text-gray-800 mb-6">Preferencias de notificación</h3>
+            <p class="text-gray-600 mb-4">Configura cómo y cuándo quieres recibir recordatorios y alertas</p>
+            
+            <div class="space-y-6">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Correo electrónico para notificaciones</label>
+                <input type="email" id="notificationEmail" class="form-input" placeholder="usuario@ejemplo.com">
+              </div>
+              
+              <div class="space-y-4">
+                <h4 class="font-medium text-gray-800">Tipos de alertas</h4>
+                
+                <div class="flex justify-between items-center">
+                  <div>
+                    <p class="font-medium">Recordatorios de facturas</p>
+                    <p class="text-sm text-gray-500">Recibe alertas antes del vencimiento de tus facturas</p>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" checked>
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                
+                <div class="flex justify-between items-center">
+                  <div>
+                    <p class="font-medium">Alertas de presupuesto</p>
+                    <p class="text-sm text-gray-500">Recibe alertas cuando te acerques a tu límite de gasto</p>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" checked>
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                
+                <div class="flex justify-between items-center">
+                  <div>
+                    <p class="font-medium">Informes semanales</p>
+                    <p class="text-sm text-gray-500">Resumen semanal de tus finanzas</p>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox">
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                
+                <div class="flex justify-between items-center">
+                  <div>
+                    <p class="font-medium">Consejos personalizados</p>
+                    <p class="text-sm text-gray-500">Recibe consejos personalizados para mejorar tus finanzas</p>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" checked>
+                    <span class="slider"></span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Navigation buttons -->
+          <div class="flex justify-between mt-10">
+            <button id="prevStepBtn" class="btn-outline hidden">
+              <i class="fas fa-arrow-left mr-2"></i> Anterior
+            </button>
+            <div class="ml-auto">
+              <button id="nextStepBtn" class="btn-primary">
+                Siguiente <i class="fas fa-arrow-right ml-2"></i>
+              </button>
+              <button id="finishBtn" class="btn-primary hidden">
+                Finalizar <i class="fas fa-check ml-2"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Main Application -->
+    <div id="mainAppScreen" class="hidden min-h-screen bg-gray-50">
+      <!-- Topbar -->
+      <nav class="bg-white shadow-sm border-b">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="flex justify-between h-16">
+            <div class="flex">
+              <div class="flex-shrink-0 flex items-center">
+                <span class="text-2xl font-bold gradient-text">AFP</span>
+              </div>
+            </div>
+            <div class="flex items-center">
+              <div class="hidden sm:ml-6 sm:flex sm:items-center">
+                <button type="button" class="bg-white p-2 rounded-full text-gray-500 hover:text-gray-700 focus:outline-none">
+                  <i class="far fa-bell text-lg"></i>
+                </button>
+                <button id="themeToggleBtn" type="button" class="ml-3 bg-white p-2 rounded-full text-gray-500 hover:text-gray-700 focus:outline-none">
+                  <i class="far fa-moon text-lg"></i>
+                </button>
+                <div class="ml-3 relative">
+                  <div>
+                    <button type="button" class="flex items-center text-sm rounded-full focus:outline-none" id="userMenuButton">
+                      <div class="h-8 w-8 rounded-full bg-indigo-600 text-white flex items-center justify-center">
+                        <span>JP</span>
+                      </div>
+                    </button>
+                  </div>
+                  <div id="userDropdown" class="hidden origin-top-right absolute right-0 mt-2 w-48 rounded-md shadow-lg py-1 bg-white ring-1 ring-black ring-opacity-5 z-10">
+                    <a href="javascript:void(0)" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Mi perfil</a>
+                    <a href="javascript:void(0)" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Configuración</a>
+                    <a href="javascript:void(0)" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100" id="logoutButton">Cerrar sesión</a>
+                  </div>
+                </div>
+              </div>
+              <div class="-mr-2 flex items-center sm:hidden">
+                <button type="button" class="inline-flex items-center justify-center p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100 focus:outline-none" id="mobileMenuButton">
+                  <i class="fas fa-bars"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Mobile menu, show/hide based on menu state -->
+        <div id="mobileMenu" class="hidden sm:hidden">
+          <div class="pt-2 pb-3 space-y-1">
+            <a href="javascript:void(0)" class="bg-indigo-50 border-indigo-500 text-indigo-700 block pl-3 pr-4 py-2 border-l-4 text-base font-medium">Dashboard</a>
+            <a href="javascript:void(0)" class="border-transparent text-gray-500 hover:bg-gray-50 hover:border-gray-300 hover:text-gray-700 block pl-3 pr-4 py-2 border-l-4 text-base font-medium">Transacciones</a>
+            <a href="javascript:void(0)" class="border-transparent text-gray-500 hover:bg-gray-50 hover:border-gray-300 hover:text-gray-700 block pl-3 pr-4 py-2 border-l-4 text-base font-medium">Predicciones</a>
+            <a href="javascript:void(0)" class="border-transparent text-gray-500 hover:bg-gray-50 hover:border-gray-300 hover:text-gray-700 block pl-3 pr-4 py-2 border-l-4 text-base font-medium">Alertas</a>
+            <a href="javascript:void(0)" class="border-transparent text-gray-500 hover:bg-gray-50 hover:border-gray-300 hover:text-gray-700 block pl-3 pr-4 py-2 border-l-4 text-base font-medium">Ajustes</a>
+          </div>
+          <div class="pt-4 pb-3 border-t border-gray-200">
+            <div class="flex items-center px-4">
+              <div class="flex-shrink-0">
+                <div class="h-10 w-10 rounded-full bg-indigo-600 text-white flex items-center justify-center">
+                  <span>JP</span>
+                </div>
+              </div>
+              <div class="ml-3">
+                <div class="text-base font-medium text-gray-800">Juan Pérez</div>
+                <div class="text-sm font-medium text-gray-500">juan@ejemplo.com</div>
+              </div>
+            </div>
+            <div class="mt-3 space-y-1">
+              <a href="javascript:void(0)" class="block px-4 py-2 text-base font-medium text-gray-500 hover:text-gray-800 hover:bg-gray-100">Mi perfil</a>
+              <a href="javascript:void(0)" class="block px-4 py-2 text-base font-medium text-gray-500 hover:text-gray-800 hover:bg-gray-100">Configuración</a>
+              <a href="javascript:void(0)" class="block px-4 py-2 text-base font-medium text-gray-500 hover:text-gray-800 hover:bg-gray-100">Cerrar sesión</a>
+            </div>
+          </div>
+        </div>
+      </nav>
+      
+      <!-- Main content -->
+      <div class="flex flex-col md:flex-row">
+        <!-- Sidebar -->
+        <aside class="w-full md:w-64 md:min-h-screen md:border-r bg-white px-4 py-6">
+          <nav class="mt-5">
+            <a href="javascript:void(0)" class="sidebar-item active" data-page="dashboard">
+              <i class="fas fa-tachometer-alt w-5 mr-3"></i>
+              <span>Dashboard</span>
+            </a>
+            <a href="javascript:void(0)" class="sidebar-item" data-page="transactions">
+              <i class="fas fa-exchange-alt w-5 mr-3"></i>
+              <span>Transacciones</span>
+            </a>
+            <a href="javascript:void(0)" class="sidebar-item" data-page="predictions">
+              <i class="fas fa-chart-line w-5 mr-3"></i>
+              <span>Predicciones</span>
+            </a>
+            <a href="javascript:void(0)" class="sidebar-item" data-page="alerts">
+              <i class="fas fa-bell w-5 mr-3"></i>
+              <span>Alertas</span>
+            </a>
+            <a href="javascript:void(0)" class="sidebar-item" data-page="settings">
+              <i class="fas fa-cog w-5 mr-3"></i>
+              <span>Ajustes</span>
+            </a>
+          </nav>
+          
+          <div class="mt-10 pt-10 border-t">
+            <div class="bg-indigo-50 rounded-lg p-4">
+              <div class="flex items-center">
+                <div class="flex-shrink-0 bg-indigo-600 rounded-full w-10 h-10 flex items-center justify-center text-white">
+                  <i class="fas fa-robot"></i>
+                </div>
+                <div class="ml-3">
+                  <p class="text-sm font-medium text-gray-900">Asistente IA</p>
+                  <p class="text-xs text-gray-500">Consulta tus finanzas</p>
+                </div>
+              </div>
+              <button class="mt-3 w-full py-2 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-md">
+                Iniciar conversación
+              </button>
+            </div>
+          </div>
+        </aside>
+        
+        <!-- Content area -->
+        <main class="flex-1 p-4 lg:p-8">
+          <!-- Dashboard -->
+          <div id="dashboardPage" class="app-page animate-fade-in">
+            <div class="flex items-center justify-between mb-6">
+              <h1 class="text-2xl font-bold text-gray-900">Dashboard</h1>
+              <div class="flex items-center space-x-3">
+                <div class="bg-white rounded-lg shadow px-3 py-2 flex items-center">
+                  <span class="text-gray-500 mr-2">Periodo:</span>
+                  <select class="border-0 focus:ring-0">
+                    <option>Este mes</option>
+                    <option>Mes anterior</option>
+                    <option>Últimos 3 meses</option>
+                    <option>Personalizado</option>
+                  </select>
+                </div>
+                <button class="btn-primary h-10 flex items-center">
+                  <i class="fas fa-sync-alt mr-2"></i> Actualizar
+                </button>
+              </div>
+            </div>
+            
+            <!-- Summary cards -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+              <div class="card p-6">
+                <div class="flex items-center justify-between mb-4">
+                  <h3 class="text-gray-500 text-sm font-medium">Ingresos</h3>
+                  <span class="bg-green-100 text-green-800 text-xs font-medium px-2.5 py-0.5 rounded">Este mes</span>
+                </div>
+                <div class="flex items-baseline">
+                  <span class="text-3xl font-bold text-gray-900">$4,250.00</span>
+                  <span class="ml-2 text-green-600 text-sm font-medium flex items-center">
+                    <i class="fas fa-caret-up mr-1"></i>5.3%
+                  </span>
+                </div>
+                <div class="mt-1 text-sm text-gray-500">vs. $4,032.00 el mes anterior</div>
+              </div>
+              
+              <div class="card p-6">
+                <div class="flex items-center justify-between mb-4">
+                  <h3 class="text-gray-500 text-sm font-medium">Gastos</h3>
+                  <span class="bg-red-100 text-red-800 text-xs font-medium px-2.5 py-0.5 rounded">Este mes</span>
+                </div>
+                <div class="flex items-baseline">
+                  <span class="text-3xl font-bold text-gray-900">$3,125.45</span>
+                  <span class="ml-2 text-red-600 text-sm font-medium flex items-center">
+                    <i class="fas fa-caret-up mr-1"></i>8.1%
+                  </span>
+                </div>
+                <div class="mt-1 text-sm text-gray-500">vs. $2,890.12 el mes anterior</div>
+              </div>
+              
+              <div class="card p-6">
+                <div class="flex items-center justify-between mb-4">
+                  <h3 class="text-gray-500 text-sm font-medium">Balance</h3>
+                  <span class="bg-blue-100 text-blue-800 text-xs font-medium px-2.5 py-0.5 rounded">Este mes</span>
+                </div>
+                <div class="flex items-baseline">
+                  <span class="text-3xl font-bold text-gray-900">$1,124.55</span>
+                  <span class="ml-2 text-red-600 text-sm font-medium flex items-center">
+                    <i class="fas fa-caret-down mr-1"></i>11.2%
+                  </span>
+                </div>
+                <div class="mt-1 text-sm text-gray-500">vs. $1,141.88 el mes anterior</div>
+              </div>
+            </div>
+            
+            <!-- Budget progress -->
+            <div class="card p-6 mb-6">
+              <h2 class="text-xl font-bold text-gray-900 mb-4">Progreso del presupuesto</h2>
+              <div class="space-y-4">
+                <div>
+                  <div class="flex justify-between mb-1">
+                    <div>
+                      <span class="flex items-center text-sm font-medium text-gray-900">
+                        <span class="w-3 h-3 bg-blue-500 rounded-full mr-1.5"></span>
+                        Vivienda
+                      </span>
+                    </div>
+                    <span class="text-sm font-medium text-gray-900">$850 / $900</span>
+                  </div>
+                  <div class="w-full bg-gray-200 rounded-full h-2.5">
+                    <div class="bg-blue-500 h-2.5 rounded-full" style="width: 94%"></div>
+                  </div>
+                </div>
+                
+                <div>
+                  <div class="flex justify-between mb-1">
+                    <div>
+                      <span class="flex items-center text-sm font-medium text-gray-900">
+                        <span class="w-3 h-3 bg-green-500 rounded-full mr-1.5"></span>
+                        Alimentación
+                      </span>
+                    </div>
+                    <span class="text-sm font-medium text-gray-900">$420 / $600</span>
+                  </div>
+                  <div class="w-full bg-gray-200 rounded-full h-2.5">
+                    <div class="bg-green-500 h-2.5 rounded-full" style="width: 70%"></div>
+                  </div>
+                </div>
+                
+                <div>
+                  <div class="flex justify-between mb-1">
+                    <div>
+                      <span class="flex items-center text-sm font-medium text-gray-900">
+                        <span class="w-3 h-3 bg-purple-500 rounded-full mr-1.5"></span>
+                        Transporte
+                      </span>
+                    </div>
+                    <span class="text-sm font-medium text-red-500">$320 / $250</span>
+                  </div>
+                  <div class="w-full bg-gray-200 rounded-full h-2.5">
+                    <div class="bg-red-500 h-2.5 rounded-full" style="width: 128%"></div>
+                  </div>
+                </div>
+                
+                <div>
+                  <div class="flex justify-between mb-1">
+                    <div>
+                      <span class="flex items-center text-sm font-medium text-gray-900">
+                        <span class="w-3 h-3 bg-yellow-500 rounded-full mr-1.5"></span>
+                        Ocio
+                      </span>
+                    </div>
+                    <span class="text-sm font-medium text-gray-900">$175 / $300</span>
+                  </div>
+                  <div class="w-full bg-gray-200 rounded-full h-2.5">
+                    <div class="bg-yellow-500 h-2.5 rounded-full" style="width: 58%"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Charts -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+              <div class="card p-6">
+                <h2 class="text-xl font-bold text-gray-900 mb-4">Gastos por categoría</h2>
+                <div class="h-80">
+                  <canvas id="expensesPieChart"></canvas>
+                </div>
+              </div>
+              
+              <div class="card p-6">
+                <h2 class="text-xl font-bold text-gray-900 mb-4">Tendencia de gastos</h2>
+                <div class="h-80">
+                  <canvas id="expenseTrendChart"></canvas>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Upcoming bills -->
+            <div class="card p-6">
+              <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold text-gray-900">Próximas facturas</h2>
+                <a href="javascript:void(0)" class="text-indigo-600 text-sm font-medium hover:text-indigo-800">Ver todas</a>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                  <thead class="bg-gray-50">
+                    <tr>
+                      <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nombre</th>
+                      <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fecha de vencimiento</th>
+                      <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Monto</th>
+                      <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody class="bg-white divide-y divide-gray-200">
+                    <tr>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="flex items-center">
+                          <div class="flex-shrink-0 h-10 w-10 flex items-center justify-center rounded-full bg-blue-100 text-blue-600">
+                            <i class="fas fa-home"></i>
+                          </div>
+                          <div class="ml-4">
+                            <div class="text-sm font-medium text-gray-900">Alquiler</div>
+                            <div class="text-sm text-gray-500">Vivienda</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">5 Mayo, 2025</div>
+                        <div class="text-sm text-gray-500">En 3 días</div>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">$850.00</div>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">Próximo</span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="flex items-center">
+                          <div class="flex-shrink-0 h-10 w-10 flex items-center justify-center rounded-full bg-red-100 text-red-600">
+                            <i class="fas fa-wifi"></i>
+                          </div>
+                          <div class="ml-4">
+                            <div class="text-sm font-medium text-gray-900">Internet</div>
+                            <div class="text-sm text-gray-500">Servicios</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">10 Mayo, 2025</div>
+                        <div class="text-sm text-gray-500">En 8 días</div>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">$59.99</div>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Programado</span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="flex items-center">
+                          <div class="flex-shrink-0 h-10 w-10 flex items-center justify-center rounded-full bg-purple-100 text-purple-600">
+                            <i class="fas fa-tv"></i>
+                          </div>
+                          <div class="ml-4">
+                            <div class="text-sm font-medium text-gray-900">Netflix</div>
+                            <div class="text-sm text-gray-500">Suscripción</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">10 Mayo, 2025</div>
+                        <div class="text-sm text-gray-500">En 8 días</div>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">$12.99</div>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Programado</span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Transactions -->
+          <div id="transactionsPage" class="app-page hidden animate-fade-in">
+            <div class="flex items-center justify-between mb-6">
+              <h1 class="text-2xl font-bold text-gray-900">Transacciones</h1>
+              <div class="flex flex-col md:flex-row space-y-2 md:space-y-0 md:space-x-3">
+                <div class="flex">
+                  <input type="text" placeholder="Buscar transacciones..." class="form-input rounded-r-none">
+                  <button class="btn-primary rounded-l-none px-3">
+                    <i class="fas fa-search"></i>
+                  </button>
+                </div>
+                <button class="btn-primary">
+                  <i class="fas fa-plus mr-2"></i> Nueva transacción
+                </button>
+                <button class="btn-outline">
+                  <i class="fas fa-file-import mr-2"></i> Importar CSV
+                </button>
+              </div>
+            </div>
+            
+            <!-- Filters -->
+            <div class="card p-4 mb-6">
+              <div class="flex flex-wrap gap-4">
+                <div class="w-full sm:w-auto">
+                  <label class="block text-sm font-medium text-gray-700 mb-1">Fecha</label>
+                  <div class="flex space-x-2">
+                    <input type="date" class="form-input w-full sm:w-auto">
+                    <span class="flex items-center">a</span>
+                    <input type="date" class="form-input w-full sm:w-auto">
+                  </div>
+                </div>
+                
+                <div class="w-full sm:w-auto">
+                  <label class="block text-sm font-medium text-gray-700 mb-1">Categoría</label>
+                  <select class="form-input w-full">
+                    <option value="">Todas las categorías</option>
+                    <option>Vivienda</option>
+                    <option>Alimentación</option>
+                    <option>Transporte</option>
+                    <option>Ocio</option>
+                    <option>Salud</option>
+                  </select>
+                </div>
+                
+                <div class="w-full sm:w-auto">
+                  <label class="block text-sm font-medium text-gray-700 mb-1">Monto</label>
+                  <div class="flex space-x-2">
+                    <div class="relative">
+                      <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500">$</span>
+                      <input type="number" placeholder="Min" class="form-input pl-8 w-28">
+                    </div>
+                    <span class="flex items-center">a</span>
+                    <div class="relative">
+                      <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500">$</span>
+                      <input type="number" placeholder="Max" class="form-input pl-8 w-28">
+                    </div>
+                  </div>
+                </div>
+                
+                <div class="w-full sm:w-auto">
+                  <label class="block text-sm font-medium text-gray-700 mb-1">Tipo</label>
+                  <select class="form-input w-full">
+                    <option value="">Todos</option>
+                    <option>Ingresos</option>
+                    <option>Gastos</option>
+                  </select>
+                </div>
+                
+                <div class="w-full sm:w-auto flex items-end">
+                  <button class="btn-primary">
+                    <i class="fas fa-filter mr-2"></i> Aplicar filtros
+                  </button>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Transactions list -->
+            <div class="card">
+              <div class="table-responsive">
+                <table class="min-w-full divide-y divide-gray-200">
+                  <thead class="bg-gray-50">
+                    <tr>
+                      <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fecha</th>
+                      <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Descripción</th>
+                      <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Categoría</th>
+                      <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Monto</th>
+                      <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estado</th>
+                      <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody class="bg-white divide-y divide-gray-200">
+                    <tr>
+                      <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        2 Mayo, 2025
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">Supermercado El Árbol</div>
+                        <div class="text-sm text-gray-500">Compra semanal</div>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="flex items-center text-sm text-gray-900">
+                          <span class="w-3 h-3 bg-green-500 rounded-full mr-1.5"></span>
+                          Alimentación
+                        </span>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap text-sm text-red-600">
+                        -$85.42
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Completada</span>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                        <button class="text-indigo-600 hover:text-indigo-900 mr-3">
+                          <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="text-red-600 hover:text-red-900">
+                          <i class="fas fa-trash-alt"></i>
+                        </button>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        1 Mayo, 2025
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">Depósito salario</div>
+                        <div class="text-sm text-gray-500">Empresa ABC</div>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="flex items-center text-sm text-gray-900">
+                          <span class="w-3 h-3 bg-blue-500 rounded-full mr-1.5"></span>
+                          Ingresos
+                        </span>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap text-sm text-green-600">
+                        +$2,500.00
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Completada</span>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                        <button class="text-indigo-600 hover:text-indigo-900 mr-3">
+                          <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="text-red-600 hover:text-red-900">
+                          <i class="fas fa-trash-alt"></i>
+                        </button>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        30 Abril, 2025
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">Restaurante La Mesa</div>
+                        <div class="text-sm text-gray-500">Cena con amigos</div>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="flex items-center text-sm text-gray-900">
+                          <span class="w-3 h-3 bg-yellow-500 rounded-full mr-1.5"></span>
+                          Ocio
+                        </span>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap text-sm text-red-600">
+                        -$62.80
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Completada</span>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                        <button class="text-indigo-600 hover:text-indigo-900 mr-3">
+                          <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="text-red-600 hover:text-red-900">
+                          <i class="fas fa-trash-alt"></i>
+                        </button>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        28 Abril, 2025
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">Gasolinera Shell</div>
+                        <div class="text-sm text-gray-500">Combustible</div>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="flex items-center text-sm text-gray-900">
+                          <span class="w-3 h-3 bg-purple-500 rounded-full mr-1.5"></span>
+                          Transporte
+                        </span>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap text-sm text-red-600">
+                        -$45.00
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Completada</span>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                        <button class="text-indigo-600 hover:text-indigo-900 mr-3">
+                          <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="text-red-600 hover:text-red-900">
+                          <i class="fas fa-trash-alt"></i>
+                        </button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              
+              <!-- Pagination -->
+              <div class="bg-white px-4 py-3 border-t border-gray-200 sm:px-6">
+                <div class="flex justify-between items-center">
+                  <div class="text-sm text-gray-700">
+                    Mostrando <span class="font-medium">1</span> a <span class="font-medium">10</span> de <span class="font-medium">53</span> resultados
+                  </div>
+                  <div>
+                    <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
+                      <a href="javascript:void(0)" class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                        <i class="fas fa-chevron-left"></i>
+                      </a>
+                      <a href="javascript:void(0)" class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-indigo-50 text-sm font-medium text-indigo-600 hover:bg-gray-50">
+                        1
+                      </a>
+                      <a href="javascript:void(0)" class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                        2
+                      </a>
+                      <a href="javascript:void(0)" class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                        3
+                      </a>
+                      <span class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700">...</span>
+                      <a href="javascript:void(0)" class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                        6
+                      </a>
+                      <a href="javascript:void(0)" class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                        <i class="fas fa-chevron-right"></i>
+                      </a>
+                    </nav>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Predictions -->
+          <div id="predictionsPage" class="app-page hidden animate-fade-in">
+            <div class="flex items-center justify-between mb-6">
+              <h1 class="text-2xl font-bold text-gray-900">Predicciones e Informes</h1>
+              <div class="flex items-center space-x-3">
+                <div class="bg-white rounded-lg shadow px-3 py-2 flex items-center">
+                  <span class="text-gray-500 mr-2">Periodo:</span>
+                  <select class="border-0 focus:ring-0">
+                    <option>Próximos 3 meses</option>
+                    <option>Próximos 6 meses</option>
+                    <option>Próximo año</option>
+                  </select>
+                </div>
+                <button class="btn-outline">
+                  <i class="fas fa-download mr-2"></i> Exportar
+                </button>
+              </div>
+            </div>
+            
+            <!-- Financial Health Score -->
+            <div class="card p-6 mb-6">
+              <div class="flex items-center justify-between mb-6">
+                <div>
+                  <h2 class="text-xl font-bold text-gray-900">Puntuación de salud financiera</h2>
+                  <p class="text-sm text-gray-500 mt-1">Basada en tus hábitos de ahorro, gastos y tendencias</p>
+                </div>
+                <div class="tooltip">
+                  <i class="fas fa-info-circle text-gray-400"></i>
+                  <span class="tooltip-text">Tu puntuación se calcula analizando tus ingresos, gastos, ahorros y hábitos financieros</span>
+                </div>
+              </div>
+              
+              <div class="flex flex-col md:flex-row items-center">
+                <div class="w-48 h-48 relative mb-6 md:mb-0 md:mr-10">
+                  <div class="w-full h-full rounded-full border-8 border-indigo-100 flex items-center justify-center">
+                    <div class="text-center">
+                      <div class="text-4xl font-bold text-indigo-600">75</div>
+                      <div class="text-sm font-medium text-gray-500">de 100</div>
+                    </div>
+                  </div>
+                  <svg class="absolute top-0 left-0" width="192" height="192" viewBox="0 0 192 192">
+                    <circle cx="96" cy="96" r="88" fill="none" stroke="#e0e7ff" stroke-width="12"/>
+                    <circle cx="96" cy="96" r="88" fill="none" stroke="#4f46e5" stroke-width="12" stroke-dasharray="552" stroke-dashoffset="138" transform="rotate(-90 96 96)"/>
+                  </svg>
+                </div>
+                
+                <div class="flex-1">
+                  <h3 class="font-medium text-lg text-gray-900 mb-2">Tu puntuación es buena</h3>
+                  <p class="text-gray-600 mb-4">Estás manejando bien tus finanzas, pero todavía hay áreas de mejora.</p>
+                  
+                  <div class="space-y-3">
+                    <div>
+                      <div class="flex justify-between mb-1">
+                        <span class="text-sm font-medium text-gray-900">Ahorro mensual</span>
+                        <span class="text-sm font-medium text-amber-500">Medio</span>
+                      </div>
+                      <div class="w-full bg-gray-200 rounded-full h-1.5">
+                        <div class="bg-amber-500 h-1.5 rounded-full" style="width: 65%"></div>
+                      </div>
+                    </div>
+                    
+                    <div>
+                      <div class="flex justify-between mb-1">
+                        <span class="text-sm font-medium text-gray-900">Control de gastos</span>
+                        <span class="text-sm font-medium text-green-600">Bueno</span>
+                      </div>
+                      <div class="w-full bg-gray-200 rounded-full h-1.5">
+                        <div class="bg-green-600 h-1.5 rounded-full" style="width: 80%"></div>
+                      </div>
+                    </div>
+                    
+                    <div>
+                      <div class="flex justify-between mb-1">
+                        <span class="text-sm font-medium text-gray-900">Endeudamiento</span>
+                        <span class="text-sm font-medium text-green-600">Bajo</span>
+                      </div>
+                      <div class="w-full bg-gray-200 rounded-full h-1.5">
+                        <div class="bg-green-600 h-1.5 rounded-full" style="width: 85%"></div>
+                      </div>
+                    </div>
+                    
+                    <div>
+                      <div class="flex justify-between mb-1">
+                        <span class="text-sm font-medium text-gray-900">Diversificación</span>
+                        <span class="text-sm font-medium text-red-500">Baja</span>
+                      </div>
+                      <div class="w-full bg-gray-200 rounded-full h-1.5">
+                        <div class="bg-red-500 h-1.5 rounded-full" style="width: 30%"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Projection Chart -->
+            <div class="card p-6 mb-6">
+              <h2 class="text-xl font-bold text-gray-900 mb-4">Proyección de gastos</h2>
+              <div class="h-96">
+                <canvas id="expenseProjectionChart"></canvas>
+              </div>
+            </div>
+            
+            <!-- Recommendations -->
+            <div class="card p-6">
+              <h2 class="text-xl font-bold text-gray-900 mb-6">Recomendaciones personalizadas</h2>
+              
+              <div class="space-y-6">
+                <div class="flex p-4 border border-amber-200 rounded-lg bg-amber-50">
+                  <div class="flex-shrink-0 flex items-center justify-center w-12 h-12 rounded-full bg-amber-100 text-amber-600">
+                    <i class="fas fa-lightbulb text-xl"></i>
+                  </div>
+                  <div class="ml-4">
+                    <h4 class="text-lg font-medium text-amber-800">Optimiza tu presupuesto de transporte</h4>
+                    <p class="text-amber-700">Has sobrepasado tu presupuesto de transporte en un 28% este mes. Considera usar más el transporte público o compartir viajes para reducir gastos.</p>
+                    <div class="mt-2">
+                      <button class="text-amber-800 hover:text-amber-900 text-sm font-medium flex items-center">
+                        Ver detalles <i class="fas fa-arrow-right ml-1"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                
+                <div class="flex p-4 border border-green-200 rounded-lg bg-green-50">
+                  <div class="flex-shrink-0 flex items-center justify-center w-12 h-12 rounded-full bg-green-100 text-green-600">
+                    <i class="fas fa-piggy-bank text-xl"></i>
+                  </div>
+                  <div class="ml-4">
+                    <h4 class="text-lg font-medium text-green-800">Oportunidad de ahorro</h4>
+                    <p class="text-green-700">Basado en tu historial, podrías aumentar tu ahorro mensual en $250 reduciendo gastos en la categoría de ocio. Esto sumaría $3,000 adicionales ahorrados en un año.</p>
+                    <div class="mt-2">
+                      <button class="text-green-800 hover:text-green-900 text-sm font-medium flex items-center">
+                        Ver plan de ahorro <i class="fas fa-arrow-right ml-1"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                
+                <div class="flex p-4 border border-indigo-200 rounded-lg bg-indigo-50">
+                  <div class="flex-shrink-0 flex items-center justify-center w-12 h-12 rounded-full bg-indigo-100 text-indigo-600">
+                    <i class="fas fa-chart-line text-xl"></i>
+                  </div>
+                  <div class="ml-4">
+                    <h4 class="text-lg font-medium text-indigo-800">Tendencia de gastos positiva</h4>
+                    <p class="text-indigo-700">Tus gastos en alimentación han disminuido un 8% en los últimos 3 meses. ¡Sigue así! Esta tendencia te permitirá destinar más recursos a otras categorías o incrementar tus ahorros.</p>
+                    <div class="mt-2">
+                      <button class="text-indigo-800 hover:text-indigo-900 text-sm font-medium flex items-center">
+                        Ver análisis detallado <i class="fas fa-arrow-right ml-1"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Alerts -->
+          <div id="alertsPage" class="app-page hidden animate-fade-in">
+            <div class="flex items-center justify-between mb-6">
+              <h1 class="text-2xl font-bold text-gray-900">Alertas y Recordatorios</h1>
+              <div>
+                <button id="testAlertBtn" class="btn-outline">
+                  <i class="fas fa-bell mr-2"></i> Enviar recordatorio de prueba
+                </button>
+              </div>
+            </div>
+            
+            <!-- Upcoming bills and reminders -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+              <div class="lg:col-span-2">
+                <div class="card p-6">
+                  <h2 class="text-xl font-bold text-gray-900 mb-4">Próximos vencimientos</h2>
+                  
+                  <div class="space-y-4">
+                    <div class="flex justify-between p-4 border border-red-200 rounded-lg bg-red-50">
+                      <div class="flex items-center">
+                        <div class="flex-shrink-0 w-10 h-10 flex items-center justify-center rounded-full bg-red-100 text-red-600">
+                          <i class="fas fa-home"></i>
+                        </div>
+                        <div class="ml-4">
+                          <p class="text-sm font-medium text-gray-900">Alquiler</p>
+                          <p class="text-sm text-gray-600">Vencimiento: 5 Mayo, 2025</p>
+                        </div>
+                      </div>
+                      <div class="flex flex-col items-end">
+                        <span class="text-lg font-medium text-gray-900">$850.00</span>
+                        <span class="px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">En 3 días</span>
+                      </div>
+                    </div>
+                    
+                    <div class="flex justify-between p-4 border border-amber-200 rounded-lg bg-amber-50">
+                      <div class="flex items-center">
+                        <div class="flex-shrink-0 w-10 h-10 flex items-center justify-center rounded-full bg-amber-100 text-amber-600">
+                          <i class="fas fa-wifi"></i>
+                        </div>
+                        <div class="ml-4">
+                          <p class="text-sm font-medium text-gray-900">Internet</p>
+                          <p class="text-sm text-gray-600">Vencimiento: 10 Mayo, 2025</p>
+                        </div>
+                      </div>
+                      <div class="flex flex-col items-end">
+                        <span class="text-lg font-medium text-gray-900">$59.99</span>
+                        <span class="px-2 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-800">En 8 días</span>
+                      </div>
+                    </div>
+                    
+                    <div class="flex justify-between p-4 border border-amber-200 rounded-lg bg-amber-50">
+                      <div class="flex items-center">
+                        <div class="flex-shrink-0 w-10 h-10 flex items-center justify-center rounded-full bg-amber-100 text-amber-600">
+                          <i class="fas fa-tv"></i>
+                        </div>
+                        <div class="ml-4">
+                          <p class="text-sm font-medium text-gray-900">Netflix</p>
+                          <p class="text-sm text-gray-600">Vencimiento: 10 Mayo, 2025</p>
+                        </div>
+                      </div>
+                      <div class="flex flex-col items-end">
+                        <span class="text-lg font-medium text-gray-900">$12.99</span>
+                        <span class="px-2 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-800">En 8 días</span>
+                      </div>
+                    </div>
+                    
+                    <div class="flex justify-between p-4 border border-gray-200 rounded-lg bg-gray-50">
+                      <div class="flex items-center">
+                        <div class="flex-shrink-0 w-10 h-10 flex items-center justify-center rounded-full bg-gray-100 text-gray-600">
+                          <i class="fas fa-bolt"></i>
+                        </div>
+                        <div class="ml-4">
+                          <p class="text-sm font-medium text-gray-900">Electricidad</p>
+                          <p class="text-sm text-gray-600">Vencimiento: 15 Mayo, 2025</p>
+                        </div>
+                      </div>
+                      <div class="flex flex-col items-end">
+                        <span class="text-lg font-medium text-gray-900">$75.00</span>
+                        <span class="px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-800">En 13 días</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- Budget Alerts -->
+              <div class="lg:col-span-1">
+                <div class="card p-6">
+                  <h2 class="text-xl font-bold text-gray-900 mb-4">Alertas de presupuesto</h2>
+                  
+                  <div class="space-y-4">
+                    <div class="p-4 border border-red-200 rounded-lg bg-red-50">
+                      <div class="flex items-center justify-between">
+                        <div class="flex items-center">
+                          <i class="fas fa-exclamation-circle text-red-600 mr-2 text-xl"></i>
+                          <h4 class="font-medium text-gray-900">Transporte</h4>
+                        </div>
+                        <span class="font-medium text-red-700">128%</span>
+                      </div>
+                      <p class="mt-2 text-sm text-gray-700">Has sobrepasado tu presupuesto de transporte en $70.</p>
+                    </div>
+                    
+                    <div class="p-4 border border-amber-200 rounded-lg bg-amber-50">
+                      <div class="flex items-center justify-between">
+                        <div class="flex items-center">
+                          <i class="fas fa-exclamation-triangle text-amber-600 mr-2 text-xl"></i>
+                          <h4 class="font-medium text-gray-900">Vivienda</h4>
+                        </div>
+                        <span class="font-medium text-amber-700">94%</span>
+                      </div>
+                      <p class="mt-2 text-sm text-gray-700">Estás cerca de alcanzar tu límite de presupuesto de vivienda.</p>
+                    </div>
+                    
+                    <div class="p-4 border border-green-200 rounded-lg bg-green-50">
+                      <div class="flex items-center justify-between">
+                        <div class="flex items-center">
+                          <i class="fas fa-check-circle text-green-600 mr-2 text-xl"></i>
+                          <h4 class="font-medium text-gray-900">Ocio</h4>
+                        </div>
+                        <span class="font-medium text-green-700">58%</span>
+                      </div>
+                      <p class="mt-2 text-sm text-gray-700">Estás dentro del presupuesto para esta categoría.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Reminder Settings -->
+            <div class="card p-6">
+              <h2 class="text-xl font-bold text-gray-900 mb-6">Configuración de recordatorios</h2>
+              
+              <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                  <thead class="bg-gray-50">
+                    <tr>
+                      <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Concepto</th>
+                      <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Vencimiento</th>
+                      <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Monto</th>
+                      <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Recordatorio</th>
+                      <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Estado</th>
+                      <th scope="col" class="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody class="bg-white divide-y divide-gray-200">
+                    <tr>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="flex items-center">
+                          <div class="flex-shrink-0 h-10 w-10 flex items-center justify-center rounded-full bg-blue-100 text-blue-600">
+                            <i class="fas fa-home"></i>
+                          </div>
+                          <div class="ml-4">
+                            <div class="text-sm font-medium text-gray-900">Alquiler</div>
+                            <div class="text-sm text-gray-500">Vivienda</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">Día 5 de cada mes</div>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">$850.00</div>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <select class="form-input text-sm py-1">
+                          <option>3 días antes</option>
+                          <option>5 días antes</option>
+                          <option>1 semana antes</option>
+                        </select>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <label class="switch">
+                          <input type="checkbox" checked>
+                          <span class="slider"></span>
+                        </label>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap text-center">
+                        <button class="text-indigo-600 hover:text-indigo-900 mx-1">
+                          <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="text-red-600 hover:text-red-900 mx-1">
+                          <i class="fas fa-trash-alt"></i>
+                        </button>
+                      </td>
+                    </tr>
+                    
+                    <tr>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="flex items-center">
+                          <div class="flex-shrink-0 h-10 w-10 flex items-center justify-center rounded-full bg-red-100 text-red-600">
+                            <i class="fas fa-wifi"></i>
+                          </div>
+                          <div class="ml-4">
+                            <div class="text-sm font-medium text-gray-900">Internet</div>
+                            <div class="text-sm text-gray-500">Servicios</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">Día 10 de cada mes</div>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">$59.99</div>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <select class="form-input text-sm py-1">
+                          <option>3 días antes</option>
+                          <option selected>5 días antes</option>
+                          <option>1 semana antes</option>
+                        </select>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <label class="switch">
+                          <input type="checkbox" checked>
+                          <span class="slider"></span>
+                        </label>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap text-center">
+                        <button class="text-indigo-600 hover:text-indigo-900 mx-1">
+                          <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="text-red-600 hover:text-red-900 mx-1">
+                          <i class="fas fa-trash-alt"></i>
+                        </button>
+                      </td>
+                    </tr>
+                    
+                    <tr>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="flex items-center">
+                          <div class="flex-shrink-0 h-10 w-10 flex items-center justify-center rounded-full bg-purple-100 text-purple-600">
+                            <i class="fas fa-tv"></i>
+                          </div>
+                          <div class="ml-4">
+                            <div class="text-sm font-medium text-gray-900">Netflix</div>
+                            <div class="text-sm text-gray-500">Suscripción</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">Día 10 de cada mes</div>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">$12.99</div>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <select class="form-input text-sm py-1">
+                          <option selected>3 días antes</option>
+                          <option>5 días antes</option>
+                          <option>1 semana antes</option>
+                        </select>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <label class="switch">
+                          <input type="checkbox" checked>
+                          <span class="slider"></span>
+                        </label>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap text-center">
+                        <button class="text-indigo-600 hover:text-indigo-900 mx-1">
+                          <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="text-red-600 hover:text-red-900 mx-1">
+                          <i class="fas fa-trash-alt"></i>
+                        </button>
+                      </td>
+                    </tr>
+                    
+                    <tr>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="flex items-center">
+                          <div class="flex-shrink-0 h-10 w-10 flex items-center justify-center rounded-full bg-gray-100 text-gray-600">
+                            <i class="fas fa-bolt"></i>
+                          </div>
+                          <div class="ml-4">
+                            <div class="text-sm font-medium text-gray-900">Electricidad</div>
+                            <div class="text-sm text-gray-500">Servicios</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">Día 15 de cada mes</div>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">$75.00</div>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <select class="form-input text-sm py-1">
+                          <option>3 días antes</option>
+                          <option>5 días antes</option>
+                          <option selected>1 semana antes</option>
+                        </select>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap">
+                        <label class="switch">
+                          <input type="checkbox" checked>
+                          <span class="slider"></span>
+                        </label>
+                      </td>
+                      <td class="px-6 py-4 whitespace-nowrap text-center">
+                        <button class="text-indigo-600 hover:text-indigo-900 mx-1">
+                          <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="text-red-600 hover:text-red-900 mx-1">
+                          <i class="fas fa-trash-alt"></i>
+                        </button>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Settings -->
+          <div id="settingsPage" class="app-page hidden animate-fade-in">
+            <div class="flex items-center justify-between mb-6">
+              <h1 class="text-2xl font-bold text-gray-900">Ajustes</h1>
+            </div>
+            
+            <!-- Settings tabs -->
+            <div class="bg-white rounded-lg shadow overflow-hidden mb-6">
+              <div class="flex border-b nav-tabs">
+                <button class="tab active" data-tab="profile">Perfil</button>
+                <button class="tab" data-tab="preferences">Preferencias</button>
+                <button class="tab" data-tab="notifications">Notificaciones</button>
+                <button class="tab" data-tab="security">Seguridad</button>
+              </div>
+              
+              <div class="p-6">
+                <!-- Profile Settings -->
+                <div id="profileTab" class="settings-tab">
+                  <div class="flex flex-col md:flex-row">
+                    <div class="w-full md:w-1/3 mb-6 md:mb-0 md:pr-8">
+                      <h3 class="text-lg font-medium text-gray-900 mb-2">Información personal</h3>
+                      <p class="text-gray-600">Actualiza tu información personal y cómo te contactamos</p>
+                    </div>
+                    <div class="w-full md:w-2/3">
+                      <div class="space-y-6">
+                        <div class="flex items-center">
+                          <div class="h-24 w-24 rounded-full bg-indigo-600 text-white flex items-center justify-center text-2xl font-bold">
+                            JP
+                          </div>
+                          <div class="ml-5">
+                            <button class="text-sm text-indigo-600 hover:text-indigo-800 font-medium">Cambiar foto</button>
+                            <p class="text-xs text-gray-500 mt-1">JPG, GIF o PNG. Máximo 1MB</p>
+                          </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                          <div>
+                            <label for="firstName" class="block text-sm font-medium text-gray-700 mb-1">Nombre</label>
+                            <input type="text" id="firstName" class="form-input" value="Juan">
+                          </div>
+                          <div>
+                            <label for="lastName" class="block text-sm font-medium text-gray-700 mb-1">Apellido</label>
+                            <input type="text" id="lastName" class="form-input" value="Pérez">
+                          </div>
+                        </div>
+                        
+                        <div>
+                          <label for="email" class="block text-sm font-medium text-gray-700 mb-1">Correo electrónico</label>
+                          <input type="email" id="email" class="form-input" value="juan@ejemplo.com">
+                        </div>
+                        
+                        <div>
+                          <label for="phone" class="block text-sm font-medium text-gray-700 mb-1">Teléfono</label>
+                          <input type="tel" id="phone" class="form-input" placeholder="+34 600 000 000">
+                        </div>
+                        
+                        <div>
+                          <button class="btn-primary">Guardar cambios</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- Preferences Settings -->
+                <div id="preferencesTab" class="settings-tab hidden">
+                  <div class="flex flex-col md:flex-row">
+                    <div class="w-full md:w-1/3 mb-6 md:mb-0 md:pr-8">
+                      <h3 class="text-lg font-medium text-gray-900 mb-2">Preferencias de la aplicación</h3>
+                      <p class="text-gray-600">Personaliza la apariencia y el comportamiento de la aplicación</p>
+                    </div>
+                    <div class="w-full md:w-2/3">
+                      <div class="space-y-6">
+                        <div>
+                          <h4 class="text-base font-medium text-gray-900 mb-4">Tema</h4>
+                          <div class="grid grid-cols-3 gap-4">
+                            <div class="border-2 border-indigo-600 rounded-lg p-4 bg-white text-center cursor-pointer">
+                              <div class="h-10 bg-white border border-gray-200 rounded mb-2"></div>
+                              <p class="text-sm font-medium">Claro</p>
+                            </div>
+                            <div class="border-2 border-transparent rounded-lg p-4 bg-white text-center cursor-pointer hover:border-gray-300">
+                              <div class="h-10 bg-gray-900 border border-gray-700 rounded mb-2"></div>
+                              <p class="text-sm font-medium">Oscuro</p>
+                            </div>
+                            <div class="border-2 border-transparent rounded-lg p-4 bg-white text-center cursor-pointer hover:border-gray-300">
+                              <div class="h-10 bg-gradient-to-r from-white to-gray-800 border border-gray-200 rounded mb-2"></div>
+                              <p class="text-sm font-medium">Sistema</p>
+                            </div>
+                          </div>
+                        </div>
+                        
+                        <div>
+                          <h4 class="text-base font-medium text-gray-900 mb-4">Colores de acento</h4>
+                          <div class="flex space-x-4">
+                            <div class="w-8 h-8 bg-indigo-600 rounded-full ring-2 ring-indigo-600 ring-offset-2 cursor-pointer"></div>
+                            <div class="w-8 h-8 bg-blue-600 rounded-full cursor-pointer"></div>
+                            <div class="w-8 h-8 bg-green-600 rounded-full cursor-pointer"></div>
+                            <div class="w-8 h-8 bg-purple-600 rounded-full cursor-pointer"></div>
+                            <div class="w-8 h-8 bg-pink-600 rounded-full cursor-pointer"></div>
+                            <div class="w-8 h-8 bg-yellow-500 rounded-full cursor-pointer"></div>
+                          </div>
+                        </div>
+                        
+                        <div>
+                          <h4 class="text-base font-medium text-gray-900 mb-4">Idioma</h4>
+                          <select class="form-input">
+                            <option selected>Español</option>
+                            <option>English</option>
+                            <option>Français</option>
+                            <option>Deutsch</option>
+                            <option>Italiano</option>
+                          </select>
+                        </div>
+                        
+                        <div>
+                          <h4 class="text-base font-medium text-gray-900 mb-4">Moneda</h4>
+                          <select class="form-input">
+                            <option selected>EUR (€)</option>
+                            <option>USD ($)</option>
+                            <option>GBP (£)</option>
+                            <option>JPY (¥)</option>
+                            <option>MXN ($)</option>
+                          </select>
+                        </div>
+                        
+                        <div>
+                          <h4 class="text-base font-medium text-gray-900 mb-4">Inicio de semana</h4>
+                          <select class="form-input">
+                            <option selected>Lunes</option>
+                            <option>Domingo</option>
+                          </select>
+                        </div>
+                        
+                        <div>
+                          <button class="btn-primary">Guardar cambios</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- Notifications Settings -->
+                <div id="notificationsTab" class="settings-tab hidden">
+                  <div class="flex flex-col md:flex-row">
+                    <div class="w-full md:w-1/3 mb-6 md:mb-0 md:pr-8">
+                      <h3 class="text-lg font-medium text-gray-900 mb-2">Preferencias de notificación</h3>
+                      <p class="text-gray-600">Decide qué notificaciones quieres recibir y cómo</p>
+                    </div>
+                    <div class="w-full md:w-2/3">
+                      <div class="space-y-6">
+                        <div>
+                          <label for="notificationEmail" class="block text-sm font-medium text-gray-700 mb-1">Correo para notificaciones</label>
+                          <input type="email" id="notificationEmail" class="form-input" value="juan@ejemplo.com">
+                        </div>
+                        
+                        <div>
+                          <h4 class="text-base font-medium text-gray-900 mb-4">Tipos de notificaciones</h4>
+                          
+                          <div class="space-y-4">
+                            <div class="flex justify-between items-center pb-4 border-b">
+                              <div>
+                                <p class="font-medium">Recordatorios de facturas</p>
+                                <p class="text-sm text-gray-500">Recibe alertas antes del vencimiento de tus facturas</p>
+                              </div>
+                              <label class="switch">
+                                <input type="checkbox" checked>
+                                <span class="slider"></span>
+                              </label>
+                            </div>
+                            
+                            <div class="flex justify-between items-center pb-4 border-b">
+                              <div>
+                                <p class="font-medium">Alertas de presupuesto</p>
+                                <p class="text-sm text-gray-500">Recibe alertas cuando te acerques a tu límite de gasto</p>
+                              </div>
+                              <label class="switch">
+                                <input type="checkbox" checked>
+                                <span class="slider"></span>
+                              </label>
+                            </div>
+                            
+                            <div class="flex justify-between items-center pb-4 border-b">
+                              <div>
+                                <p class="font-medium">Informes semanales</p>
+                                <p class="text-sm text-gray-500">Resumen semanal de tus finanzas</p>
+                              </div>
+                              <label class="switch">
+                                <input type="checkbox">
+                                <span class="slider"></span>
+                              </label>
+                            </div>
+                            
+                            <div class="flex justify-between items-center pb-4 border-b">
+                              <div>
+                                <p class="font-medium">Consejos personalizados</p>
+                                <p class="text-sm text-gray-500">Recibe consejos personalizados para mejorar tus finanzas</p>
+                              </div>
+                              <label class="switch">
+                                <input type="checkbox" checked>
+                                <span class="slider"></span>
+                              </label>
+                            </div>
+                            
+                            <div class="flex justify-between items-center pb-4">
+                              <div>
+                                <p class="font-medium">Nuevas funcionalidades</p>
+                                <p class="text-sm text-gray-500">Recibe notificaciones sobre nuevas funcionalidades</p>
+                              </div>
+                              <label class="switch">
+                                <input type="checkbox" checked>
+                                <span class="slider"></span>
+                              </label>
+                            </div>
+                          </div>
+                        </div>
+                        
+                        <div>
+                          <button class="btn-primary">Guardar cambios</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- Security Settings -->
+                <div id="securityTab" class="settings-tab hidden">
+                  <div class="flex flex-col md:flex-row">
+                    <div class="w-full md:w-1/3 mb-6 md:mb-0 md:pr-8">
+                      <h3 class="text-lg font-medium text-gray-900 mb-2">Seguridad de la cuenta</h3>
+                      <p class="text-gray-600">Gestiona tu contraseña y la seguridad de tu cuenta</p>
+                    </div>
+                    <div class="w-full md:w-2/3">
+                      <div class="space-y-6">
+                        <div>
+                          <h4 class="text-base font-medium text-gray-900 mb-4">Cambiar contraseña</h4>
+                          
+                          <div class="space-y-4">
+                            <div>
+                              <label for="currentPassword" class="block text-sm font-medium text-gray-700 mb-1">Contraseña actual</label>
+                              <input type="password" id="currentPassword" class="form-input">
+                            </div>
+                            
+                            <div>
+                              <label for="newPassword" class="block text-sm font-medium text-gray-700 mb-1">Nueva contraseña</label>
+                              <input type="password" id="newPassword" class="form-input">
+                              <p class="text-xs text-gray-500 mt-1">La contraseña debe tener al menos 8 caracteres y contener letras, números y caracteres especiales.</p>
+                            </div>
+                            
+                            <div>
+                              <label for="confirmPassword" class="block text-sm font-medium text-gray-700 mb-1">Confirmar nueva contraseña</label>
+                              <input type="password" id="confirmPassword" class="form-input">
+                            </div>
+                            
+                            <div>
+                              <button class="btn-primary">Actualizar contraseña</button>
+                            </div>
+                          </div>
+                        </div>
+                        
+                        <div class="pt-6 border-t">
+                          <h4 class="text-base font-medium text-gray-900 mb-4">Autenticación de dos factores</h4>
+                          
+                          <div class="flex justify-between items-center">
+                            <div>
+                              <p class="text-sm text-gray-500">Añade una capa extra de seguridad a tu cuenta</p>
+                            </div>
+                            <label class="switch">
+                              <input type="checkbox">
+                              <span class="slider"></span>
+                            </label>
+                          </div>
+                        </div>
+                        
+                        <div class="pt-6 border-t">
+                          <h4 class="text-base font-medium text-gray-900 mb-4">Sesiones activas</h4>
+                          
+                          <div class="space-y-4">
+                            <div class="p-4 border rounded-lg bg-gray-50">
+                              <div class="flex justify-between items-center">
+                                <div>
+                                  <div class="flex items-center">
+                                    <i class="fas fa-laptop text-gray-600 mr-3"></i>
+                                    <div>
+                                      <p class="font-medium">MacBook Pro - Madrid</p>
+                                      <p class="text-xs text-gray-500">Esta sesión • IP: 85.214.132.117</p>
+                                    </div>
+                                  </div>
+                                </div>
+                                <button class="text-sm text-gray-700 hover:text-red-600">Cerrar</button>
+                              </div>
+                            </div>
+                            
+                            <div class="p-4 border rounded-lg">
+                              <div class="flex justify-between items-center">
+                                <div>
+                                  <div class="flex items-center">
+                                    <i class="fas fa-mobile-alt text-gray-600 mr-3"></i>
+                                    <div>
+                                      <p class="font-medium">iPhone 14 - Barcelona</p>
+                                      <p class="text-xs text-gray-500">Hace 2 días • IP: 88.27.196.10</p>
+                                    </div>
+                                  </div>
+                                </div>
+                                <button class="text-sm text-gray-700 hover:text-red-600">Cerrar</button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        
+                        <div class="pt-6 border-t">
+                          <h4 class="text-base font-medium text-red-600 mb-4">Zona de peligro</h4>
+                          
+                          <button class="btn-outline text-red-600 border-red-600 hover:bg-red-50">Eliminar mi cuenta</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+    
+    <!-- Modals & Notifications -->
+    
+    <!-- New Transaction Modal -->
+    <div id="newTransactionModal" class="fixed inset-0 z-50 hidden">
+      <div class="fixed inset-0 bg-black bg-opacity-50"></div>
+      <div class="relative z-10 flex items-center justify-center min-h-screen p-4">
+        <div class="bg-white rounded-lg shadow-xl max-w-md w-full">
+          <div class="flex justify-between items-center px-6 py-4 border-b">
+            <h3 class="text-lg font-bold text-gray-900">Nueva transacción</h3>
+            <button class="text-gray-400 hover:text-gray-500" id="closeTransactionModal">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+          <div class="p-6">
+            <div class="space-y-4">
+              <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Tipo de transacción</label>
+                <div class="flex space-x-4">
+                  <label class="flex items-center">
+                    <input type="radio" name="transactionType" value="expense" checked class="mr-2">
+                    <span>Gasto</span>
+                  </label>
+                  <label class="flex items-center">
+                    <input type="radio" name="transactionType" value="income" class="mr-2">
+                    <span>Ingreso</span>
+                  </label>
+                </div>
+              </div>
+              
+              <div>
+                <label for="transactionDate" class="block text-sm font-medium text-gray-700 mb-1">Fecha</label>
+                <input type="date" id="transactionDate" class="form-input">
+              </div>
+              
+              <div>
+                <label for="transactionDescription" class="block text-sm font-medium text-gray-700 mb-1">Descripción</label>
+                <input type="text" id="transactionDescription" class="form-input" placeholder="Ej. Supermercado, Gasolina, etc.">
+              </div>
+              
+              <div>
+                <label for="transactionAmount" class="block text-sm font-medium text-gray-700 mb-1">Monto</label>
+                <div class="relative">
+                  <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500">$</span>
+                  <input type="number" id="transactionAmount" class="form-input pl-8" placeholder="0.00">
+                </div>
+              </div>
+              
+              <div>
+                <label for="transactionCategory" class="block text-sm font-medium text-gray-700 mb-1">Categoría</label>
+                <select id="transactionCategory" class="form-input">
+                  <option value="" disabled selected>Selecciona una categoría</option>
+                  <option>Vivienda</option>
+                  <option>Alimentación</option>
+                  <option>Transporte</option>
+                  <option>Ocio</option>
+                  <option>Salud</option>
+                </select>
+              </div>
+              
+              <div>
+                <label for="transactionNotes" class="block text-sm font-medium text-gray-700 mb-1">Notas (opcional)</label>
+                <textarea id="transactionNotes" rows="2" class="form-input" placeholder="Agrega notas adicionales"></textarea>
+              </div>
+            </div>
+            
+            <div class="mt-6 flex justify-end space-x-3">
+              <button class="btn-outline" id="cancelTransaction">Cancelar</button>
+              <button class="btn-primary" id="saveTransaction">Guardar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- CSV Import Modal -->
+    <div id="csvImportModal" class="fixed inset-0 z-50 hidden">
+      <div class="fixed inset-0 bg-black bg-opacity-50"></div>
+      <div class="relative z-10 flex items-center justify-center min-h-screen p-4">
+        <div class="bg-white rounded-lg shadow-xl max-w-md w-full">
+          <div class="flex justify-between items-center px-6 py-4 border-b">
+            <h3 class="text-lg font-bold text-gray-900">Importar transacciones</h3>
+            <button class="text-gray-400 hover:text-gray-500" id="closeCsvModal">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+          <div class="p-6">
+            <div class="space-y-4">
+              <div>
+                <p class="text-sm text-gray-600 mb-4">Sube un archivo CSV con tus transacciones para importarlas. El archivo debe tener las columnas: fecha, descripción, monto, categoría.</p>
+                
+                <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+                  <input type="file" id="csvFile" class="hidden" accept=".csv">
+                  <label for="csvFile" class="cursor-pointer">
+                    <i class="fas fa-file-upload text-gray-400 text-4xl mb-2"></i>
+                    <p class="text-sm font-medium text-gray-700">Haz clic para seleccionar un archivo</p>
+                    <p class="text-xs text-gray-500 mt-1">o arrastra y suelta aquí</p>
+                  </label>
+                </div>
+              </div>
+              
+              <div id="csvPreview" class="hidden">
+                <h4 class="text-sm font-medium text-gray-700 mb-2">Vista previa</h4>
+                <div class="overflow-x-auto max-h-40 border rounded">
+                  <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                      <tr>
+                        <th class="px-3 py-2 text-left text-xs font-medium text-gray-500">Fecha</th>
+                        <th class="px-3 py-2 text-left text-xs font-medium text-gray-500">Descripción</th>
+                        <th class="px-3 py-2 text-left text-xs font-medium text-gray-500">Monto</th>
+                        <th class="px-3 py-2 text-left text-xs font-medium text-gray-500">Categoría</th>
+                      </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                      <!-- Datos de preview aquí -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              
+              <div class="pt-4">
+                <label class="block text-sm font-medium text-gray-700 mb-1">Configuración</label>
+                <div class="grid grid-cols-2 gap-4">
+                  <div>
+                    <label for="dateFormat" class="block text-xs text-gray-500 mb-1">Formato de fecha</label>
+                    <select id="dateFormat" class="form-input text-sm py-1">
+                      <option value="DD/MM/YYYY">DD/MM/AAAA</option>
+                      <option value="MM/DD/YYYY">MM/DD/AAAA</option>
+                      <option value="YYYY-MM-DD">AAAA-MM-DD</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="delimiter" class="block text-xs text-gray-500 mb-1">Delimitador</label>
+                    <select id="delimiter" class="form-input text-sm py-1">
+                      <option value="," selected>Coma (,)</option>
+                      <option value=";">Punto y coma (;)</option>
+                      <option value="\t">Tabulación</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="mt-6 flex justify-end space-x-3">
+              <button class="btn-outline" id="cancelCsvImport">Cancelar</button>
+              <button class="btn-primary" id="importCsv">Importar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Success/Error toast -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden">
+      <div class="bg-green-600 text-white px-4 py-3 rounded-lg shadow-lg flex items-center">
+        <i class="fas fa-check-circle mr-3"></i>
+        <span id="toastMessage">Operación completada correctamente</span>
+      </div>
+    </div>
+    
+    <!-- Loader Overlay -->
+    <div id="loaderOverlay" class="fixed inset-0 bg-black bg-opacity-30 z-50 flex items-center justify-center hidden">
+      <span class="loader"></span>
+    </div>
+  </div>
+  
+  <script id="app-script">
+    document.addEventListener('DOMContentLoaded', function() {
+      // Variables para controlar el estado de la aplicación
+      const state = {
+        currentPage: 'dashboard',
+        currentStep: 1,
+        theme: 'light-theme',
+        activeTab: 'profile'
+      };
+      
+      // Función para mostrar el loader
+      function showLoader() {
+        document.getElementById('loaderOverlay').classList.remove('hidden');
+      }
+      
+      // Función para ocultar el loader
+      function hideLoader() {
+        document.getElementById('loaderOverlay').classList.add('hidden');
+      }
+      
+      // Función para mostrar un toast
+      function showToast(message, isSuccess = true) {
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toastMessage');
+        
+        // Configurar el mensaje y el color según el tipo
+        toastMessage.textContent = message;
+        if (isSuccess) {
+          toast.querySelector('div').classList.remove('bg-red-600');
+          toast.querySelector('div').classList.add('bg-green-600');
+          toast.querySelector('i').classList.remove('fa-times-circle');
+          toast.querySelector('i').classList.add('fa-check-circle');
+        } else {
+          toast.querySelector('div').classList.remove('bg-green-600');
+          toast.querySelector('div').classList.add('bg-red-600');
+          toast.querySelector('i').classList.remove('fa-check-circle');
+          toast.querySelector('i').classList.add('fa-times-circle');
+        }
+        
+        // Mostrar el toast
+        toast.classList.remove('hidden');
+        
+        // Ocultarlo después de 3 segundos
+        setTimeout(() => {
+          toast.classList.add('hidden');
+        }, 3000);
+      }
+      
+      // Función para simular una llamada a la API
+      function simulateApiCall(endpoint, data = null, delay = 1000) {
+        return new Promise((resolve) => {
+          showLoader();
+          setTimeout(() => {
+            hideLoader();
+            resolve({
+              success: true,
+              message: "Esta es una respuesta de muestra para el prototipo. En la versión final, aquí se conectará con la API real."
+            });
+          }, delay);
+        });
+      }
+      
+      // Navigation y UI iniciales
+      
+      // Auth Screen Toggles
+      document.getElementById('showRegisterForm').addEventListener('click', function() {
+        document.getElementById('loginForm').classList.add('hidden');
+        document.getElementById('registerForm').classList.remove('hidden');
+      });
+      
+      document.getElementById('showLoginForm').addEventListener('click', function() {
+        document.getElementById('registerForm').classList.add('hidden');
+        document.getElementById('loginForm').classList.remove('hidden');
+      });
+      
+      // Login Button
+      document.getElementById('loginButton').addEventListener('click', function() {
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+        
+        if (!email || !password) {
+          showToast('Por favor completa todos los campos', false);
+          return;
+        }
+        
+        simulateApiCall('/api/login', { email, password })
+          .then(() => {
+            document.getElementById('authScreen').classList.add('hidden');
+            document.getElementById('onboardingScreen').classList.remove('hidden');
+          });
+      });
+      
+      // Register Button
+      document.getElementById('registerButton').addEventListener('click', function() {
+        const name = document.getElementById('regName').value;
+        const email = document.getElementById('regEmail').value;
+        const password = document.getElementById('regPassword').value;
+        const confirmPassword = document.getElementById('regPasswordConfirm').value;
+        
+        if (!name || !email || !password || !confirmPassword) {
+          showToast('Por favor completa todos los campos', false);
+          return;
+        }
+        
+        if (password !== confirmPassword) {
+          showToast('Las contraseñas no coinciden', false);
+          return;
+        }
+        
+        simulateApiCall('/api/register', { name, email, password })
+          .then(() => {
+            document.getElementById('authScreen').classList.add('hidden');
+            document.getElementById('onboardingScreen').classList.remove('hidden');
+          });
+      });
+      
+      // Onboarding Steps Navigation
+      function updateOnboardingProgress() {
+        const progressBar = document.getElementById('onboardingProgress');
+        const progressText = document.getElementById('progressPercentage');
+        const currentStepText = document.getElementById('currentStep');
+        
+        const percentage = (state.currentStep / 5) * 100;
+        progressBar.style.width = `${percentage}%`;
+        progressText.textContent = Math.round(percentage);
+        currentStepText.textContent = state.currentStep;
+        
+        // Mostrar/ocultar los pasos
+        document.querySelectorAll('.onboarding-step').forEach((step, index) => {
+          if (index + 1 === state.currentStep) {
+            step.classList.remove('hidden');
+          } else {
+            step.classList.add('hidden');
+          }
+        });
+        
+        // Actualizar los botones de navegación
+        const prevBtn = document.getElementById('prevStepBtn');
+        const nextBtn = document.getElementById('nextStepBtn');
+        const finishBtn = document.getElementById('finishBtn');
+        
+        if (state.currentStep > 1) {
+          prevBtn.classList.remove('hidden');
+        } else {
+          prevBtn.classList.add('hidden');
+        }
+        
+        if (state.currentStep === 5) {
+          nextBtn.classList.add('hidden');
+          finishBtn.classList.remove('hidden');
+        } else {
+          nextBtn.classList.remove('hidden');
+          finishBtn.classList.add('hidden');
+        }
+      }
+      
+      document.getElementById('prevStepBtn').addEventListener('click', function() {
+        if (state.currentStep > 1) {
+          state.currentStep--;
+          updateOnboardingProgress();
+        }
+      });
+      
+      document.getElementById('nextStepBtn').addEventListener('click', function() {
+        if (state.currentStep < 5) {
+          state.currentStep++;
+          updateOnboardingProgress();
+        }
+      });
+      
+      document.getElementById('finishBtn').addEventListener('click', function() {
+        simulateApiCall('/api/complete-onboarding')
+          .then(() => {
+            document.getElementById('onboardingScreen').classList.add('hidden');
+            document.getElementById('mainAppScreen').classList.remove('hidden');
+            initializeCharts();
+          });
+      });
+      
+      // Main App Navigation
+      function navigateToPage(pageName) {
+        // Ocultar todas las páginas
+        document.querySelectorAll('.app-page').forEach(page => {
+          page.classList.add('hidden');
+        });
+        
+        // Mostrar la página seleccionada
+        document.getElementById(`${pageName}Page`).classList.remove('hidden');
+        
+        // Actualizar la navegación activa
+        document.querySelectorAll('.sidebar-item').forEach(item => {
+          if (item.getAttribute('data-page') === pageName) {
+            item.classList.add('active');
+          } else {
+            item.classList.remove('active');
+          }
+        });
+        
+        state.currentPage = pageName;
+      }
+      
+      // Event listeners para los items del sidebar
+      document.querySelectorAll('.sidebar-item').forEach(item => {
+        item.addEventListener('click', function() {
+          navigateToPage(this.getAttribute('data-page'));
+        });
+      });
+      
+      // Toggle mobile menu
+      document.getElementById('mobileMenuButton').addEventListener('click', function() {
+        const mobileMenu = document.getElementById('mobileMenu');
+        mobileMenu.classList.toggle('hidden');
+      });
+      
+      // Toggle user dropdown
+      document.getElementById('userMenuButton').addEventListener('click', function() {
+        const dropdown = document.getElementById('userDropdown');
+        dropdown.classList.toggle('hidden');
+      });
+      
+      // Close dropdown when clicking outside
+      document.addEventListener('click', function(event) {
+        const dropdown = document.getElementById('userDropdown');
+        const userButton = document.getElementById('userMenuButton');
+        
+        if (!dropdown.classList.contains('hidden') && !userButton.contains(event.target) && !dropdown.contains(event.target)) {
+          dropdown.classList.add('hidden');
+        }
+      });
+      
+      // Logout Button
+      document.getElementById('logoutButton').addEventListener('click', function() {
+        simulateApiCall('/api/logout')
+          .then(() => {
+            document.getElementById('mainAppScreen').classList.add('hidden');
+            document.getElementById('authScreen').classList.remove('hidden');
+            document.getElementById('registerForm').classList.add('hidden');
+            document.getElementById('loginForm').classList.remove('hidden');
+          });
+      });
+      
+      // Theme toggle
+      document.getElementById('themeToggleBtn').addEventListener('click', function() {
+        const body = document.body;
+        const themeIcon = this.querySelector('i');
+        
+        if (state.theme === 'light-theme') {
+          body.classList.remove('light-theme');
+          body.classList.add('dark-theme');
+          themeIcon.classList.remove('fa-moon');
+          themeIcon.classList.add('fa-sun');
+          state.theme = 'dark-theme';
+        } else {
+          body.classList.remove('dark-theme');
+          body.classList.add('light-theme');
+          themeIcon.classList.remove('fa-sun');
+          themeIcon.classList.add('fa-moon');
+          state.theme = 'light-theme';
+        }
+      });
+      
+      // Settings tabs
+      document.querySelectorAll('.nav-tabs .tab').forEach(tab => {
+        tab.addEventListener('click', function() {
+          const tabName = this.getAttribute('data-tab');
+          
+          // Actualizar pestañas activas
+          document.querySelectorAll('.nav-tabs .tab').forEach(t => {
+            t.classList.remove('active');
+          });
+          this.classList.add('active');
+          
+          // Mostrar el contenido de la pestaña
+          document.querySelectorAll('.settings-tab').forEach(content => {
+            content.classList.add('hidden');
+          });
+          document.getElementById(`${tabName}Tab`).classList.remove('hidden');
+          
+          state.activeTab = tabName;
+        });
+      });
+      
+      // Test Alert Button
+      document.getElementById('testAlertBtn').addEventListener('click', function() {
+        simulateApiCall('/api/send-test-alert')
+          .then(() => {
+            showToast('Recordatorio de prueba enviado correctamente');
+          });
+      });
+      
+      // Inicializar gráficos
+      function initializeCharts() {
+        // Gráfico de gastos por categoría (Pie Chart)
+        const expensesPieCtx = document.getElementById('expensesPieChart').getContext('2d');
+        const expensesPieChart = new Chart(expensesPieCtx, {
+          type: 'doughnut',
+          data: {
+            labels: ['Vivienda', 'Alimentación', 'Transporte', 'Ocio', 'Otros'],
+            datasets: [{
+              data: [850, 420, 320, 175, 250],
+              backgroundColor: [
+                '#4f46e5',
+                '#10b981',
+                '#8b5cf6',
+                '#f59e0b',
+                '#6b7280'
+              ],
+              borderWidth: 0
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                position: 'right',
+                labels: {
+                  padding: 20,
+                  boxWidth: 10
+                }
+              },
+              tooltip: {
+                callbacks: {
+                  label: function(context) {
+                    const value = context.raw;
+                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                    const percentage = Math.round((value / total) * 100);
+                    return `$${value} (${percentage}%)`;
+                  }
+                }
+              }
+            },
+            cutout: '70%'
+          }
+        });
+        
+// Gráfico de tendencia de gastos (Line Chart)
+        const trendLineCtx = document.getElementById('trendLineChart').getContext('2d');
+        const trendLineChart = new Chart(trendLineCtx, {
+          type: 'line',
+          data: {
+            labels: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun'],
+            datasets: [{
+              label: 'Ingresos',
+              data: [3200, 3400, 3100, 3500, 3300, 3600],
+              borderColor: '#10b981',
+              backgroundColor: 'rgba(16, 185, 129, 0.1)',
+              tension: 0.4,
+              fill: true
+            }, {
+              label: 'Gastos',
+              data: [2800, 2600, 2900, 2700, 2500, 2400],
+              borderColor: '#ef4444',
+              backgroundColor: 'rgba(239, 68, 68, 0.1)',
+              tension: 0.4,
+              fill: true
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                position: 'top',
+                labels: {
+                  usePointStyle: true,
+                  padding: 15
+                }
+              },
+              tooltip: {
+                mode: 'index',
+                intersect: false,
+                callbacks: {
+                  label: function(context) {
+                    return `${context.dataset.label}: $${context.raw}`;
+                  }
+                }
+              }
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                ticks: {
+                  callback: function(value) {
+                    return '$' + value;
+                  }
+                }
+              }
+            }
+          }
+        });
+      }
+      
+      // Inicializar la aplicación
+      updateOnboardingProgress();
+    });
+  </script>
+</body>
+</html>
